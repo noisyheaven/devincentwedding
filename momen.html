@@ -41,7 +41,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
 .dd{position:absolute;z-index:0;pointer-events:none;overflow:visible}
 .dd *{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
 
-/* papan bisa digulir ke bawah: 8 foto terlihat per layar (HP: 2 kolom x 4 baris, layar lebar: 4 kolom x 2 baris), sisanya di bawahnya */
+/* papan bisa digulir ke bawah: 4 foto terlihat per layar (HP: 2 kolom x 2 baris, layar lebar: 4 kolom x 1 baris), sisanya di bawahnya */
 #grid{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:var(--rowh,150px);gap:18px 10px;padding:12px 8px 14px;
   overflow-y:auto;overflow-x:hidden;overflow-anchor:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #grid::-webkit-scrollbar{display:none}
@@ -204,7 +204,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var URL_ = window.CAM_URL || "";
-  var SHOW = 8, CHUNK = 24, POLL = 15000;   // SHOW = foto yang terlihat per layar (papan kosong diisi kotak "menunggu"); CHUNK = jumlah foto yang dimuat tiap gulir ke bawah
+  var SHOW = 4, CHUNK = 12, POLL = 15000;   // SHOW = foto yang terlihat per layar (papan kosong diisi kotak "menunggu"); CHUNK = jumlah foto yang dimuat tiap gulir ke bawah
   var items = [], seen = {}, loaded = false, shownN = CHUNK, newAbove = 0;
   var PINS = ["#800020", "#c8962e", "#2b5fa8", "#2f7d52"];
 
@@ -333,7 +333,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
       if (!el) { el = cell(x, Math.min(nk++, 7), !!fresh[x.i]); nIns++; }
       if (el === ref) ref = ref.nextElementSibling; else g.insertBefore(el, ref);
     });
-    for (var b = items.length; b < SHOW; b++) g.appendChild(blank(b));   // papan masih sepi: kotak kosong sampai 8
+    for (var b = items.length; b < SHOW; b++) g.appendChild(blank(b));   // papan masih sepi: kotak kosong sampai 4
     if (anc && anc.parentNode === g) { var d = (anc.offsetTop - g.scrollTop) - off0; if (d) g.scrollTop += d; }   // layar tetap di foto yang sama walau foto baru masuk di atas
     if (loaded) setNote(items.length ? "" : "Belum ada foto<small>Jadilah yang pertama memotret! 📷</small>");
     var nf = Object.keys(fresh).length;
@@ -351,10 +351,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
   }
   function showChip() { var c = $("chip"); c.textContent = "⬆ " + newAbove + " foto baru"; c.hidden = false; }
   $("chip").addEventListener("click", function () { $("grid").scrollTo({ top: 0, behavior: "smooth" }); });
-  function fit() {                                       // tinggi baris dihitung supaya persis 8 foto terlihat (4 baris x 2 kolom, atau 2 baris x 4 kolom di layar lebar)
-    var g = $("grid"), cs = getComputedStyle(g), rows = cs.gridTemplateColumns.split(" ").length > 2 ? 2 : 4;
+  function fit() {                                       // tinggi baris dihitung supaya persis 4 foto terlihat (2 baris x 2 kolom, atau 1 baris x 4 kolom di layar lebar)
+    var g = $("grid"), cs = getComputedStyle(g), rows = cs.gridTemplateColumns.split(" ").length > 2 ? 1 : 2;
     var h = (g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) * (rows - 1)) / rows;
-    if (h > 0) g.style.setProperty("--rowh", Math.max(92, Math.floor(h)) + "px");
+    if (h > 0) g.style.setProperty("--rowh", Math.min(rows === 1 ? 460 : 9999, Math.max(120, Math.floor(h))) + "px");
   }
   function status() {
     var g = $("grid"), more = g.scrollHeight - g.clientHeight - g.scrollTop > 40;
