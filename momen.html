@@ -41,9 +41,15 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
 .dd{position:absolute;z-index:0;pointer-events:none;overflow:visible}
 .dd *{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
 
-#grid{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:18px 10px;padding:10px 8px 0}
-@media (min-aspect-ratio:13/10){#grid{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr;gap:14px 20px}}
+/* papan bisa digulir ke bawah: 8 foto terlihat per layar (HP: 2 kolom x 4 baris, layar lebar: 4 kolom x 2 baris), sisanya di bawahnya */
+#grid{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:var(--rowh,150px);gap:18px 10px;padding:12px 8px 14px;
+  overflow-y:auto;overflow-x:hidden;overflow-anchor:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#grid::-webkit-scrollbar{display:none}
+@media (min-aspect-ratio:13/10){#grid{grid-template-columns:repeat(4,1fr);gap:14px 20px}}
 #grid>*{min-width:0;min-height:0}
+/* chip "foto baru" saat tamu sedang menggulir ke bawah */
+.chip{position:absolute;z-index:5;left:50%;top:44px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px 16px;border-radius:99px;background:var(--wine);color:#fff;font:700 1.05rem/1 var(--hand);box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:nowrap}
+.chip[hidden]{display:none}
 .pol{position:relative;display:flex;flex-direction:column;width:100%;height:100%;text-align:left;background:#fff;padding:5px 5px 2px;border-radius:3px;
   box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 16px rgba(60,20,30,.22);transform:rotate(var(--r,0deg));transition:transform .2s;animation:land .5s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--k,0)*55ms)}
 .pol:hover{transform:rotate(0deg) translateY(-3px)}
@@ -66,7 +72,6 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
 @keyframes slidein-r{0%{opacity:0;transform:translateX(34px) rotate(var(--r,0deg))}100%{opacity:1;transform:rotate(var(--r,0deg))}}
 @keyframes slidein-l{0%{opacity:0;transform:translateX(-34px) rotate(var(--r,0deg))}100%{opacity:1;transform:rotate(var(--r,0deg))}}
 
-.heart{position:absolute;z-index:3;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
 
 .note{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-2deg);width:min(86%,320px);text-align:center;background:#fff8c8;padding:16px 14px;font:700 1.25rem/1.2 var(--hand);color:#5a3a2a;box-shadow:0 8px 20px rgba(0,0,0,.25)}
 .note.err{background:#ffe0e4;color:#8a1f3a}
@@ -144,15 +149,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
         <div class="d">26·12·26 <svg width="18" height="18" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 33C8 25 5 17 9 12c4-4 9-2 11 3 2-5 7-7 11-3 4 5 1 13-11 21z" fill="none" stroke="#c43b5a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       </div>
       <div id="grid"></div>
-      <svg class="heart" id="heart" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35C7 26 4 17 8.5 12c4.4-4.6 9.6-2.2 11.5 3 1.9-5.2 7.1-7.6 11.5-3C36 17 33 26 20 35z" fill="#c43b5a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <button type="button" class="chip" id="chip" hidden></button>
       <div class="note" id="note" hidden></div>
     </div>
   </div>
   <div class="tray">
     <i class="pen a"></i><i class="pen b"></i><i class="eraser"></i>
-    <button class="pgb" id="pgp" aria-label="Foto lebih baru">‹</button>
-    <span class="pg" id="pg">1 / 1</span>
-    <button class="pgb" id="pgn" aria-label="Foto lebih lama">›</button>
+    <span class="pg" id="pg">0 foto</span>
   </div>
 </main>
 
@@ -201,8 +204,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var URL_ = window.CAM_URL || "";
-  var PER = 4, POLL = 15000;
-  var items = [], seen = {}, loaded = false, page = 0, shown = "", anchor = "";
+  var SHOW = 8, CHUNK = 24, POLL = 15000;   // SHOW = foto yang terlihat per layar (papan kosong diisi kotak "menunggu"); CHUNK = jumlah foto yang dimuat tiap gulir ke bawah
+  var items = [], seen = {}, loaded = false, shownN = CHUNK, newAbove = 0;
   var PINS = ["#800020", "#c8962e", "#2b5fa8", "#2f7d52"];
 
   function thumb(id, w) { return "https://lh3.googleusercontent.com/d/" + id + "=w" + w; }
@@ -223,7 +226,6 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
     return new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   }
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
-  function pages() { return Math.max(1, Math.ceil(items.length / PER)); }
 
   /* ---------- suka (like) ---------- */
   var HEART = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35C7 26 4 17 8.5 12c4.4-4.6 9.6-2.2 11.5 3 1.9-5.2 7.1-7.6 11.5-3C36 17 33 26 20 35z"/></svg>';
@@ -273,10 +275,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
     items = list;
     paintBadges(); syncLb();
     $("count").hidden = !total; $("count").textContent = "📷 " + total + " foto";
-    if (page > 0 && anchor) { var k = idx(anchor); if (k >= 0) page = Math.floor(k / PER); }   // tetap di foto yang sama walau ada foto baru
-    if (page >= pages()) page = pages() - 1;
+    var nf = Object.keys(fresh).length;
+    shownN += nf;                                       // foto baru masuk di atas tanpa menghilangkan foto lama di bawah
     loaded = true;
-    render(fresh, "");
+    render(fresh);
   }
 
   function cell(x, k, isNew) {
@@ -286,20 +288,20 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
     var h = hash(x.i);
     b.style.setProperty("--r", (((h % 61) - 30) / 10).toFixed(1) + "deg");   // miring -3° .. +3°, tetap untuk foto yang sama
     b.style.setProperty("--k", k);
-    var deco = document.createElement("i");
-    if (k === 1 || k === 2) { deco.className = "tape"; deco.style.setProperty("--tr", (k === 1 ? 5 : -4) + "deg"); }
+    var deco = document.createElement("i"), m = h % 5;   // selotip atau pin, tetap untuk foto yang sama
+    if (m < 2) { deco.className = "tape"; deco.style.setProperty("--tr", (m === 0 ? 5 : -4) + "deg"); }
     else { deco.className = "pin"; deco.style.setProperty("--pc", PINS[h % PINS.length]); }
     var im = document.createElement("span"); im.className = "im";
     var bg = document.createElement("img"); bg.className = "bgb"; bg.alt = ""; bg.setAttribute("aria-hidden", "true");   // latar buram dari foto yang sama, mengisi sisi bila rasio foto berbeda
     var img = document.createElement("img"); img.decoding = "async"; img.alt = "Foto oleh " + x.n;   // lewat DOM supaya nama tamu tidak bisa menyisipkan kode
     im.appendChild(bg); im.appendChild(img); im.appendChild(mkBadge(x)); b.setAttribute("data-id", x.i);
+    img.loading = "lazy";                               // foto di bawah layar baru diunduh saat hampir terlihat (hemat kuota & memori)
     img.addEventListener("load", function () { bg.src = img.currentSrc || img.src; bg.classList.add("ok"); });
     var by = document.createElement("span"); by.className = "by"; by.textContent = x.n;
     b.appendChild(deco); b.appendChild(im); b.appendChild(by);
     loadImg(img, x.i, 800, function () {   // foto sudah dihapus dari Drive
       items = items.filter(function (y) { return y.i !== x.i; });
-      if (page >= pages()) page = pages() - 1;
-      shown = ""; render({}, "");
+      render({});
     });
     b.addEventListener("click", function () { openLb(x.i); });
     return b;
@@ -310,34 +312,58 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
     d.innerHTML = "<div><span>📷</span>menunggu<br>fotomu</div>";
     return d;
   }
-  function render(fresh, dir) {
-    var slice = items.slice(page * PER, page * PER + PER);
-    if (slice.length) anchor = slice[0].i;
-    $("pg").textContent = (page + 1) + " / " + pages();
-    $("pgp").disabled = page <= 0; $("pgn").disabled = page >= pages() - 1;
-    $("pgp").style.visibility = $("pgn").style.visibility = pages() > 1 ? "visible" : "hidden";
-    var key = page + "|" + slice.map(function (x) { return x.i; }).join(",");
+  /* papan = daftar foto terbaru di atas; DOM disinkronkan seperlunya (foto lama tidak dibuat ulang) */
+  var moreIO = null;
+  function firstVisible(g) {
+    for (var el = g.firstElementChild; el; el = el.nextElementSibling) if (el.offsetTop + el.offsetHeight > g.scrollTop + 2) return el;
+    return null;
+  }
+  function render(fresh) {
+    fresh = fresh || {};
+    var g = $("grid"), want = items.slice(0, shownN), have = {}, keep = {}, kids = [].slice.call(g.children), nk = 0, nIns = 0;
+    var anc = g.scrollTop > 4 ? firstVisible(g) : null, off0 = anc ? anc.offsetTop - g.scrollTop : 0;
+    want.forEach(function (x) { keep[x.i] = 1; });
+    kids.forEach(function (el) {
+      var id = el.getAttribute("data-id");
+      if (id && keep[id]) have[id] = el; else g.removeChild(el);       // kotak "menunggu" & foto yang sudah dihapus dibuang
+    });
+    var ref = g.firstElementChild;
+    want.forEach(function (x) {
+      var el = have[x.i];
+      if (!el) { el = cell(x, Math.min(nk++, 7), !!fresh[x.i]); nIns++; }
+      if (el === ref) ref = ref.nextElementSibling; else g.insertBefore(el, ref);
+    });
+    for (var b = items.length; b < SHOW; b++) g.appendChild(blank(b));   // papan masih sepi: kotak kosong sampai 8
+    if (anc && anc.parentNode === g) { var d = (anc.offsetTop - g.scrollTop) - off0; if (d) g.scrollTop += d; }   // layar tetap di foto yang sama walau foto baru masuk di atas
     if (loaded) setNote(items.length ? "" : "Belum ada foto<small>Jadilah yang pertama memotret! 📷</small>");
-    if (key === shown) return;
-    shown = key;
-    var g = $("grid");
-    g.className = dir; g.innerHTML = "";
-    for (var k = 0; k < PER; k++) g.appendChild(slice[k] ? cell(slice[k], k, !!fresh[slice[k].i]) : blank(k));
-    $("heart").style.display = slice.length < 2 ? "none" : "block";
+    var nf = Object.keys(fresh).length;
+    if (nf && g.scrollTop > 60) { newAbove += nf; showChip(); }
+    fit(); watchEnd(); status();
   }
-  function go(d) {
-    var n = page + d;
-    if (n < 0 || n >= pages()) return;
-    page = n; shown = ""; render({}, d > 0 ? "nx" : "pv");
+  function watchEnd() {                                  // foto terakhir yang terpasang hampir terlihat -> pasang 24 foto berikutnya
+    if (!("IntersectionObserver" in window)) { if (shownN < items.length) { shownN = items.length; render({}); } return; }
+    if (!moreIO) moreIO = new IntersectionObserver(function (es) {
+      if (es[0] && es[0].isIntersecting && shownN < items.length) { shownN += CHUNK; render({}); }
+    }, { root: $("grid"), rootMargin: "0px 0px 700px 0px" });
+    moreIO.disconnect();
+    var pols = $("grid").querySelectorAll(".pol");
+    if (pols.length && shownN < items.length) moreIO.observe(pols[pols.length - 1]);
   }
-  $("pgp").addEventListener("click", function () { go(-1); });
-  $("pgn").addEventListener("click", function () { go(1); });
-  var sx = 0, sy = 0;
-  $("surface").addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  $("surface").addEventListener("touchend", function (e) {
-    var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);   // geser kiri = foto lebih lama
-  }, { passive: true });
+  function showChip() { var c = $("chip"); c.textContent = "⬆ " + newAbove + " foto baru"; c.hidden = false; }
+  $("chip").addEventListener("click", function () { $("grid").scrollTo({ top: 0, behavior: "smooth" }); });
+  function fit() {                                       // tinggi baris dihitung supaya persis 8 foto terlihat (4 baris x 2 kolom, atau 2 baris x 4 kolom di layar lebar)
+    var g = $("grid"), cs = getComputedStyle(g), rows = cs.gridTemplateColumns.split(" ").length > 2 ? 2 : 4;
+    var h = (g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) * (rows - 1)) / rows;
+    if (h > 0) g.style.setProperty("--rowh", Math.max(92, Math.floor(h)) + "px");
+  }
+  function status() {
+    var g = $("grid"), more = g.scrollHeight - g.clientHeight - g.scrollTop > 40;
+    $("pg").textContent = more ? "geser ↓" : items.length + " foto";
+    if (g.scrollTop < 40) { newAbove = 0; $("chip").hidden = true; }
+  }
+  $("grid").addEventListener("scroll", status, { passive: true });
+  addEventListener("resize", function () { fit(); status(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { fit(); status(); }).observe($("grid"));
 
   /* ---------- lightbox ---------- */
   var cur = -1, curId = "";
@@ -405,8 +431,6 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
   document.addEventListener("keydown", function (e) {
     if (!$("lb").hidden) {
       if (e.key === "Escape") closeLb(); else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1);
-    } else if (!window.QRScan || !QRScan.isOpen()) {
-      if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1);
     }
   });
   var lx = 0;
@@ -418,7 +442,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1000px;wid
 
   /* ---------- jalan ---------- */
   setNote("Memuat foto…");
-  render({}, "");
+  render({});
   fetchList();
   setInterval(function () { if (!document.hidden) fetchList(); }, POLL);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) fetchList(); });
