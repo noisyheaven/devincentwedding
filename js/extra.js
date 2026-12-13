@@ -80,13 +80,6 @@
     });
   });
 
-  // bagikan (tanpa nama tamu di link)
-  $("shareBtn").addEventListener("click", function () {
-    var u = location.origin + location.pathname, t = "Undangan Pernikahan Vincensius & Devi";
-    if (navigator.share) navigator.share({ title: t, text: t, url: u }).catch(function () {});
-    else window.open("https://wa.me/?text=" + encodeURIComponent(t + "\n" + u), "_blank");
-  });
-
   // file kalender .ics (dua acara, pengingat 1 hari sebelumnya)
   var EV = [
     { n: "Pemberkatan Pernikahan Vincensius & Devi", s: "2026-12-26T11:00:00+07:00", e: "2026-12-26T13:00:00+07:00", l: "Gereja Katolik Santo Hieronimus, Tanjung Hulu, Pontianak" },
