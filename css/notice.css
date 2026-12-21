@@ -1,0 +1,93 @@
+/* ===== Halaman PEMBERITAHUAN (pemberitahuan.html): berdiri sendiri, tidak memakai css lain ===== */
+:root{--wine:#800020;--wine-d:#55001a;--ink:#3a2a2e;--tint:#f7eef0}
+*{box-sizing:border-box;margin:0}
+html{scroll-snap-type:y mandatory;scroll-behavior:auto}
+@media (pointer:fine){html{scroll-snap-type:y proximity}}
+body{font:300 16px/1.7 Poppins,system-ui,sans-serif;color:var(--ink);background:#fff;overflow-x:hidden}
+h1,h2,h3,blockquote{font-family:"Playfair Display",Georgia,serif;font-weight:500;line-height:1.2}
+.bg{background:linear-gradient(160deg,#a8334f,var(--wine-d)) center/cover no-repeat}
+
+/* tiap bagian = 1 layar */
+main>section,main>footer{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  padding:calc(34px + env(safe-area-inset-top,0px)) 24px calc(34px + env(safe-area-inset-bottom,0px));scroll-snap-align:start;scroll-snap-stop:always}
+main>section>*,main>footer>*{width:100%;max-width:520px}
+.tint{background:var(--tint)}
+
+/* ---------- SAMPUL ---------- */
+.hero{position:relative;overflow:hidden;color:#fff;justify-content:space-between!important;padding:clamp(16px,4vh,40px) 24px calc(40px + env(safe-area-inset-bottom,0px))!important;background:var(--wine-d)}
+.hero-bg{position:absolute;inset:0;background-image:url(../images/cover.jpg),linear-gradient(160deg,#a8334f,var(--wine-d));background-size:cover;background-position:48% 50%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,transparent 30%,transparent 45%,var(--wine) 100%)}
+.hero>*:not(.hero-bg){position:relative;z-index:2}
+.arc{width:min(300px,80vw);height:auto;overflow:visible}
+.arc text{fill:#fff;font:400 15px Poppins,sans-serif;letter-spacing:3px}
+.hero-txt p{font-size:.95rem;letter-spacing:.04em;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.hero-txt .kecil{letter-spacing:.3em;text-transform:uppercase;font-size:.78rem}
+.hero h1{font:400 clamp(2.4rem,10vw,3.6rem)/1.1 Italiana,serif;margin:6px 0 8px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.hero .tgl{font-weight:500;margin-top:4px}
+@media(min-width:700px){
+  .hero{background:#1b0a10}
+  .hero-bg,.hero::after{left:50%;right:auto;width:480px;margin-left:-240px}
+  .hero>*:not(.hero-bg){max-width:480px}
+}
+
+/* ---------- KALIMAT & AYAT ---------- */
+.mono{font:400 3.6rem/1 Italiana,serif;color:var(--wine);margin-bottom:26px}
+.mono span{font-size:1.8rem;margin:0 6px;opacity:.7}
+blockquote{font-style:italic;font-size:1.25rem;margin-bottom:26px}
+cite{display:block;font:400 .85rem Poppins,sans-serif;font-style:normal;margin-top:10px;color:var(--wine)}
+.title{font-size:2rem;color:var(--wine);margin-bottom:26px}
+
+/* ---------- TANGGAL (hanya tanggal, tanpa jam & lokasi) ---------- */
+.tl{list-style:none;padding:0;display:grid;gap:14px;text-align:left}
+.tl li{display:grid;grid-template-columns:62px 1fr;gap:14px;align-items:center}
+.tl-date{display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;height:66px;border-radius:16px;color:#fff;
+  background:linear-gradient(180deg,#a8334f,var(--wine));box-shadow:0 6px 16px rgba(128,0,32,.28)}
+.tl-date b{font:600 1.75rem/1 "Playfair Display",Georgia,serif}
+.tl-date span{font:500 .68rem/1 Poppins,sans-serif;letter-spacing:.2em;text-transform:uppercase;margin-top:5px;margin-right:-.2em}
+.tl-card{border:1px solid var(--wine);border-radius:14px;padding:12px 16px 14px;background:#fff}
+.tl-card h3{font-size:1.18rem;color:var(--wine);margin-bottom:2px}
+.tl-card p{font-weight:500;font-size:.92rem;line-height:1.5}
+.doa{margin-top:26px;font-size:.95rem}
+
+/* ---------- MEMPELAI: foto penuh layar, tetap berbingkai lengkung ---------- */
+.person{position:relative;overflow:hidden;color:#fff;justify-content:flex-end!important;
+  padding:0 34px calc(48px + env(safe-area-inset-bottom,0px))!important;
+  background:radial-gradient(circle at 50% 0,#a8334f 0,transparent 60%),linear-gradient(170deg,var(--wine),var(--wine-d) 75%,#2a0310)}
+.person .arch{position:absolute;z-index:0;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top,0px));bottom:14px;width:auto;max-width:none;
+  border-radius:999px 999px 24px 24px;border:3px solid #fff;overflow:hidden;background-position:50% 22%;
+  box-shadow:0 0 0 1px rgba(243,220,154,.9),0 0 0 9px rgba(255,255,255,.1),0 22px 50px rgba(0,0,0,.5)}
+.person .arch::before{content:"";position:absolute;z-index:2;inset:9px;border:1px solid rgba(243,220,154,.85);border-radius:999px 999px 16px 16px;pointer-events:none}
+.person .arch::after{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 46%,rgba(40,0,14,.5) 66%,rgba(40,0,14,.9) 100%)}
+.person.bride .arch{background-image:url(../images/bride.jpg),linear-gradient(160deg,#a8334f,var(--wine-d))}
+.person.groom .arch{background-image:url(../images/groom.jpg),linear-gradient(160deg,#a8334f,var(--wine-d))}
+.person h3,.person p{position:relative;z-index:3;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.person h3{font-size:1.65rem;max-width:22ch;margin:0 0 6px}
+.person p{font-size:.92rem;line-height:1.55;font-weight:400;max-width:none}
+.person .nm{white-space:nowrap;font-weight:500}
+@media(min-width:700px){.person .arch{left:calc(50% - 250px);right:calc(50% - 250px)}}
+
+/* ---------- PENUTUP ---------- */
+.wine{background:var(--wine);color:#fff}
+.foot-photo{width:132px;height:132px;border-radius:50%;margin:0 auto 26px;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 0 7px rgba(255,255,255,.12);
+  background-image:url(../images/cover.jpg),linear-gradient(160deg,#a8334f,var(--wine-d));background-position:47% 50%}
+.wine .names{font:400 2.6rem/1.1 Italiana,serif;margin:12px 0 0;color:#fff}
+.foot-date{margin-top:16px;font-size:.95rem;letter-spacing:.05em}
+.foot-tag{margin-top:18px;font:500 .85rem Poppins,sans-serif;letter-spacing:.18em}
+@media (max-width:380px){.wine .names{font-size:2.1rem}}
+/* halaman terakhir tetap pas 1 layar saat bilah alamat HP menyusut */
+@supports (height:100lvh){main>footer{min-height:100lvh;padding-bottom:calc(34px + env(safe-area-inset-bottom,0px) + (100lvh - 100svh))}}
+
+/* ---------- HP pendek ---------- */
+@media (max-height:700px){
+  .mono{font-size:2.8rem;margin-bottom:14px}
+  blockquote{font-size:1.1rem;margin-bottom:16px}
+  .person h3{font-size:1.4rem}.person p{font-size:.85rem}
+  .tl{gap:10px}.tl-date{height:58px}.tl-card{padding:9px 14px 11px}.tl-card h3{font-size:1.08rem}.tl-card p{font-size:.86rem}
+  .title{margin-bottom:16px}
+  .foot-photo{width:108px;height:108px;margin-bottom:16px}
+}
+
+/* ---------- animasi muncul (ringan; hilang bila perangkat meminta gerak dikurangi) ---------- */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s ease,transform .9s ease}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
