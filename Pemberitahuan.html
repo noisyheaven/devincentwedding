@@ -86,6 +86,48 @@
     <p class="foot-tag rv">#DeVinitelyInLove</p>
   </footer>
 </main>
+
+<!-- MUSIK: mulai saat tamu mengetuk layar pertama kali (browser HP tidak mengizinkan musik otomatis tanpa ketukan); tombol di kanan bawah untuk jeda / putar -->
+<button type="button" id="musicBtn" class="music" aria-label="Putar musik" title="Musik">&#9835;</button>
+<p id="musicHint" class="music-hint" hidden>&#9835; Ketuk layar untuk memutar musik</p>
+<audio id="bgm" loop preload="none" src="audio/music.mp3"></audio>
+<script>
+(function () {
+  var a = document.getElementById("bgm"), btn = document.getElementById("musicBtn"), hint = document.getElementById("musicHint");
+  var userPaused = false, wasPlaying = false, hintT = 0;
+  function ui() {
+    var on = !a.paused;
+    btn.classList.toggle("on", on); btn.setAttribute("aria-label", on ? "Jeda musik" : "Putar musik");
+    if (on) hint.hidden = true;
+  }
+  function play() {
+    var p; try { p = a.play(); } catch (e) {}
+    if (p && p.then) p.then(ui, function () { ui(); showHint(); }); else ui();
+  }
+  function showHint() {
+    if (userPaused || !a.paused) return;
+    hint.hidden = false; clearTimeout(hintT); hintT = setTimeout(function () { hint.hidden = true; }, 7000);
+  }
+  a.addEventListener("error", function () { btn.style.display = "none"; hint.hidden = true; });
+  a.addEventListener("play", ui); a.addEventListener("pause", ui);
+  btn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (a.paused) { userPaused = false; play(); } else { userPaused = true; a.pause(); }
+  });
+  // ketukan pertama di mana saja memulai musik (kecuali tamu sudah menjedanya sendiri)
+  function first() {
+    ["pointerup", "touchend", "click", "keydown"].forEach(function (t) { document.removeEventListener(t, first, true); });
+    if (!userPaused && a.paused) play();
+  }
+  ["pointerup", "touchend", "click", "keydown"].forEach(function (t) { document.addEventListener(t, first, true); });
+  play();                                               // dicoba otomatis; bila diblokir browser, muncul petunjuk
+  setTimeout(showHint, 1200);
+  document.addEventListener("visibilitychange", function () {   // layar mati / pindah aplikasi: jeda, lanjut saat kembali
+    if (document.hidden) { wasPlaying = !a.paused; a.pause(); }
+    else if (wasPlaying && !userPaused) { wasPlaying = false; play(); }
+  });
+})();
+</script>
 <script>
 /* bagian muncul pelan saat terlihat; tanpa IntersectionObserver langsung tampil */
 (function () {
