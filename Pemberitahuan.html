@@ -30,6 +30,18 @@
 <link rel="stylesheet" href="css/notice.css?v=1">
 </head>
 <body>
+<!-- INTRO AMPLOP: jalan otomatis saat link dibuka, fotonya membesar lalu menyatu dengan sampul -->
+<div id="intro" aria-hidden="true">
+  <div class="ev">
+    <div class="ev-back"></div>
+    <div class="ev-card" id="evCard"></div>
+    <svg class="ev-pocket" viewBox="0 0 300 200" preserveAspectRatio="none"><polygon points="0,0 150,112 0,200" fill="#a3153a"/><polygon points="300,0 150,112 300,200" fill="#a3153a"/><polygon points="0,200 150,78 300,200" fill="#b81f47"/></svg>
+    <div class="ev-flap"></div>
+    <div class="ev-seal">V<i>&amp;</i>D</div>
+  </div>
+  <button type="button" class="ev-skip" id="evSkip">Lewati</button>
+</div>
+
 <main>
   <!-- SAMPUL -->
   <section class="hero">
@@ -105,7 +117,7 @@
     if (p && p.then) p.then(ui, function () { ui(); showHint(); }); else ui();
   }
   function showHint() {
-    if (userPaused || !a.paused) return;
+    if (userPaused || !a.paused || document.getElementById("intro")) return;   // saat amplop masih tampil, petunjuk ditahan
     hint.hidden = false; clearTimeout(hintT); hintT = setTimeout(function () { hint.hidden = true; }, 7000);
   }
   a.addEventListener("error", function () { btn.style.display = "none"; hint.hidden = true; });
@@ -121,7 +133,7 @@
   }
   ["pointerup", "touchend", "click", "keydown"].forEach(function (t) { document.addEventListener(t, first, true); });
   play();                                               // dicoba otomatis; bila diblokir browser, muncul petunjuk
-  setTimeout(showHint, 1200);
+  document.addEventListener("introdone", showHint);
   document.addEventListener("visibilitychange", function () {   // layar mati / pindah aplikasi: jeda, lanjut saat kembali
     if (document.hidden) { wasPlaying = !a.paused; a.pause(); }
     else if (wasPlaying && !userPaused) { wasPlaying = false; play(); }
@@ -140,6 +152,66 @@
     var sib = [].indexOf.call(e.parentNode.querySelectorAll(":scope>.rv"), e);
     e.style.transitionDelay = Math.min(sib, 5) * 110 + "ms"; io.observe(e);
   });
+})();
+</script>
+<script>
+/* Intro amplop: foto keluar dari amplop, membesar memenuhi layar, lalu menyatu dengan sampul. Tanpa nama penerima. */
+(function () {
+  var intro = document.getElementById("intro");
+  if (!intro) return;
+  var card = document.getElementById("evCard"), done = false, timers = [];
+  function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function finish() {
+    if (done) return; done = true;
+    timers.forEach(clearTimeout);
+    intro.classList.add("leave");
+    setTimeout(function () {
+      if (intro.parentNode) intro.parentNode.removeChild(intro);
+      document.dispatchEvent(new Event("introdone"));
+    }, 1000);
+  }
+  var PHOTO_RATIO = 1578 / 996;                       // rasio foto sampul; dikoreksi otomatis setelah gambar dimuat
+  var probe = new Image();
+  probe.onload = function () { if (probe.naturalWidth && probe.naturalHeight) PHOTO_RATIO = probe.naturalWidth / probe.naturalHeight; };
+  probe.src = "images/cover.jpg";
+  function pct(v, d) { v = String(v || ""); return v.indexOf("%") > 0 ? parseFloat(v) / 100 : d; }
+
+  function grow() {                                   // foto membesar (transform = ringan di HP) sampai PERSIS sama dengan foto sampul
+    if (!card) return;
+    var r = card.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, rw = r.width, rh = r.height;
+    intro.appendChild(card);
+    var W0 = PHOTO_RATIO > rw / rh ? rh * PHOTO_RATIO : rw, H0 = W0 / PHOTO_RATIO, x0 = (rw - W0) * 0.48, y0 = (rh - H0) * 0.5;
+    card.classList.add("fly");
+    card.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + rw + "px;height:" + rh + "px;right:auto;bottom:auto;" +
+      "transform:none;transition:none;background-repeat:no-repeat;background-size:" + W0 + "px " + H0 + "px;background-position:" + x0 + "px " + y0 + "px";
+    void card.offsetWidth;
+    var s = Math.max(vw / rw, vh / rh);
+    var cb = document.querySelector(".hero-bg"), cw = vw, ch = vh, px = 0.48, py = 0.5, cl = 0;
+    if (cb) {
+      var cs = getComputedStyle(cb), pp = (cs.backgroundPosition || "").split(" ");
+      cw = cb.offsetWidth || vw; ch = cb.offsetHeight || vh;
+      px = pct(pp[0], 0.48); py = pct(pp[1], 0.5);
+      cl = cb.getBoundingClientRect().left;
+    }
+    var Wc = PHOTO_RATIO > cw / ch ? ch * PHOTO_RATIO : cw, Hc = Wc / PHOTO_RATIO;
+    var vx = cl + (cw - Wc) * px, vy = (ch - Hc) * py;                       // tepi kiri-atas foto sampul
+    var bl = vw / 2 - s * rw / 2, bt = vh / 2 - s * rh / 2;
+    var W1 = Wc / s, H1 = Hc / s, x1 = (vx - bl) / s, y1 = (vy - bt) / s;
+    var dx = vw / 2 - (r.left + rw / 2), dy = vh / 2 - (r.top + rh / 2);
+    var ease = " .95s cubic-bezier(.6,0,.2,1)";
+    card.style.transition = "transform" + ease + ",background-size" + ease + ",background-position" + ease;
+    card.style.transform = "translate3d(" + dx + "px," + dy + "px,0) scale(" + s + ")";
+    card.style.backgroundSize = W1 + "px " + H1 + "px";
+    card.style.backgroundPosition = x1 + "px " + y1 + "px";
+    intro.classList.add("grow");
+  }
+  document.getElementById("evSkip").addEventListener("click", finish);
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  at(1100, function () { intro.classList.add("open"); });     // tutup amplop terbuka
+  at(1550, function () { intro.classList.add("back"); });     // tutup di belakang foto
+  at(1800, function () { intro.classList.add("rise"); });     // foto naik keluar
+  at(3200, grow);                                             // foto membesar memenuhi layar
+  at(4300, finish);                                           // menyatu ke sampul
 })();
 </script>
 </body>
